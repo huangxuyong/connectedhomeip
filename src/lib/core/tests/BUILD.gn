@@ -26,6 +26,8 @@ chip_test_suite_using_nltest("tests") {
     "TestCATValues.cpp",
     "TestCHIPCallback.cpp",
     "TestCHIPErrorStr.cpp",
+    "TestCHIPKeyIds.cpp",
+    "TestNodeId.cpp",
     "TestOTAImageHeader.cpp",
     "TestOptional.cpp",
     "TestReferenceCounted.cpp",

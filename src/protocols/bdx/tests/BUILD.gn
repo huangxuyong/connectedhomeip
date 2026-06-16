@@ -23,6 +23,7 @@ chip_test_suite_using_nltest("tests") {
 
   test_sources = [
     "TestBdxMessages.cpp",
+    "TestBdxStatusCode.cpp",
     "TestBdxTransferSession.cpp",
     "TestBdxUri.cpp",
   ]
