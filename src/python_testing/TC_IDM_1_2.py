@@ -17,7 +17,7 @@
 
 import inspect
 import logging
-import random
+import secrets
 from dataclasses import dataclass
 
 import chip.clusters as Clusters
@@ -185,7 +185,7 @@ class TC_IDM_1_2(MatterBaseTest):
         # The only way to have no accessing fabric is to have a PASE session and no added NOC
         # KeySetRead - fabric scoped command, should not be accessible over PASE
         # To get a PASE session, we need an open commissioning window
-        discriminator = random.randint(0, 4095)
+        discriminator = secrets.randbelow(4096)
 
         params = self.default_controller.OpenCommissioningWindow(
             nodeid=self.dut_node_id, timeout=600, iteration=10000, discriminator=discriminator, option=1)

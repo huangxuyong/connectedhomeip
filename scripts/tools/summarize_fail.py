@@ -1,6 +1,7 @@
 import datetime
 import logging
 import os
+import shlex
 import sqlite3
 import subprocess
 
@@ -22,8 +23,11 @@ def pass_fail_rate(workflow):
     workflow_fail_rate_output_path = f"workflow_pass_rate/{slugify(workflow)}"
     if not os.path.exists(workflow_fail_rate_output_path):
         os.makedirs(workflow_fail_rate_output_path)
-        subprocess.run(
-            f"gh run list -R project-chip/connectedhomeip -b master -w '{workflow}' -L 500 --created {yesterday} --json conclusion > {workflow_fail_rate_output_path}/run_list.json", shell=True)
+        with open(f"{workflow_fail_rate_output_path}/run_list.json", "w") as outfile:
+            subprocess.run(
+                ["gh", "run", "list", "-R", "project-chip/connectedhomeip", "-b", "master",
+                 "-w", workflow, "-L", "500", "--created", yesterday, "--json", "conclusion"],
+                stdout=outfile)
     else:
         logging.info("This workflow has already been processed.")
 
@@ -36,7 +40,10 @@ def process_fail(id, pr, start_time, workflow):
     os.makedirs(output_path)
 
     logging.info("Gathering raw fail logs.")
-    subprocess.run(f"gh run view -R project-chip/connectedhomeip {id} --log-failed > {output_path}/fail_log.txt", shell=True)
+    with open(f"{output_path}/fail_log.txt", "w") as outfile:
+        subprocess.run(
+            ["gh", "run", "view", "-R", "project-chip/connectedhomeip", str(id), "--log-failed"],
+            stdout=outfile)
 
     # Eventually turn this into a catalog of error messages per workflow
     logging.info("Collecting info on likely cause of failure.")
@@ -55,8 +62,12 @@ def process_fail(id, pr, start_time, workflow):
 
 def main():
     logging.info("Gathering recent fails information into fail_run_list.json.")
-    subprocess.run(
-        f"gh run list -R project-chip/connectedhomeip -b master -s failure -L 500 --created {yesterday} --json databaseId,displayTitle,startedAt,workflowName > fail_run_list.json", shell=True)
+    with open("fail_run_list.json", "w") as outfile:
+        subprocess.run(
+            ["gh", "run", "list", "-R", "project-chip/connectedhomeip", "-b", "master",
+             "-s", "failure", "-L", "500", "--created", yesterday,
+             "--json", "databaseId,displayTitle,startedAt,workflowName"],
+            stdout=outfile)
 
     logging.info("Reading fail_run_list.json into a DataFrame.")
     df = pd.read_json("fail_run_list.json")
@@ -77,8 +88,11 @@ def main():
     frequency.to_csv("recent_workflow_fails_frequency.csv")
 
     logging.info("Gathering recent runs information into all_run_list.json.")
-    subprocess.run(
-        f"gh run list -R project-chip/connectedhomeip -b master -L 5000 --created {yesterday} --json workflowName > all_run_list.json", shell=True)
+    with open("all_run_list.json", "w") as outfile:
+        subprocess.run(
+            ["gh", "run", "list", "-R", "project-chip/connectedhomeip", "-b", "master",
+             "-L", "5000", "--created", yesterday, "--json", "workflowName"],
+            stdout=outfile)
 
     logging.info("Reading all_run_list.json into a DataFrame.")
     all_df = pd.read_json("all_run_list.json")

@@ -16,7 +16,7 @@
 #
 
 import logging
-import random
+import secrets
 import time
 
 import chip.CertificateAuthority
@@ -75,7 +75,7 @@ class TC_CGEN_2_4(MatterBaseTest):
     @async_test_body
     async def test_TC_CGEN_2_4(self):
         self.th1 = self.default_controller
-        self.discriminator = random.randint(0, 4095)
+        self.discriminator = secrets.randbelow(4096)
         th2_certificate_authority = self.certificate_authority_manager.NewCertificateAuthority()
         th2_fabric_admin = th2_certificate_authority.NewFabricAdmin(vendorId=0xFFF1, fabricId=self.th1.fabricId + 1)
         self.th2 = th2_fabric_admin.NewController(nodeId=2, useTestCommissioner=True)

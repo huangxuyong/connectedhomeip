@@ -14,11 +14,13 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+import glob
 import logging
 import os
 import queue
 import re
 import shlex
+import shutil
 import signal
 import subprocess
 import sys
@@ -49,18 +51,20 @@ def main(app: str, app_args: str, tool_path: str, tool_cluster: str, tool_args: 
 
     if factoryreset:
         # Remove native app config
-        retcode = subprocess.call("rm -rf /tmp/chip*", shell=True)
-        if retcode != 0:
-            raise Exception("Failed to remove /tmp/chip* for factory reset.")
+        for p in glob.glob("/tmp/chip*"):
+            if os.path.isfile(p):
+                os.remove(p)
+            elif os.path.isdir(p):
+                shutil.rmtree(p, ignore_errors=True)
 
         print("Contents of test directory: %s" % os.getcwd())
-        print(subprocess.check_output(["ls -l"], shell=True).decode('utf-8'))
+        print(subprocess.check_output(["ls", "-l"]).decode('utf-8'))
 
         # Remove native app KVS if that was used
         kvs_match = re.search(r"--KVS (?P<kvs_path>[^ ]+)", app_args)
         if kvs_match:
             kvs_path_to_remove = kvs_match.group("kvs_path")
-            retcode = subprocess.call("rm -f %s" % kvs_path_to_remove, shell=True)
+            retcode = subprocess.call(["rm", "-f", kvs_path_to_remove])
             print("Trying to remove KVS path %s" % kvs_path_to_remove)
             if retcode != 0:
                 raise Exception("Failed to remove %s for factory reset." % kvs_path_to_remove)

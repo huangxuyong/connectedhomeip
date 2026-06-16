@@ -16,7 +16,9 @@
 #    limitations under the License.
 #
 
+import glob
 import os
+import shutil
 import signal
 import subprocess
 import sys
@@ -130,7 +132,13 @@ def main():
 
     # Fire up an example app to test against
     # TODO: make factory reset and app path configurable, maybe the storage location too.
-    subprocess.call("rm -rf /tmp/chip_* /tmp/repl* admin_storage.json", shell=True)
+    for p in glob.glob("/tmp/chip_*") + glob.glob("/tmp/repl*"):
+        if os.path.isfile(p):
+            os.remove(p)
+        elif os.path.isdir(p):
+            shutil.rmtree(p, ignore_errors=True)
+    if os.path.exists("admin_storage.json"):
+        os.remove("admin_storage.json")
     app_path = os.path.abspath(os.path.join(DEFAULT_CHIP_ROOT, 'out',
                                             'linux-x64-all-clusters-ipv6only-no-ble-no-wifi-tsan-clang-test', 'chip-all-clusters-app'))
     app_cmd = str(app_path)

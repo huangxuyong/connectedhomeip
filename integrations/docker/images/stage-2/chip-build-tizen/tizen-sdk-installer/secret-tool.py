@@ -17,8 +17,8 @@
 
 import argparse
 import fcntl
+import json
 import os
-import pickle
 import sys
 
 
@@ -49,9 +49,11 @@ class Secrets:
     def _load(self):
         try:
             self.fp.seek(0)
-            self.secrets = pickle.load(self.fp)
-        except EOFError:
-            # Unpickling an empty file is not an error for us
+            data = self.fp.read()
+            if data:
+                self.secrets = json.loads(data.decode('utf-8'))
+        except (json.JSONDecodeError, UnicodeDecodeError):
+            # Fall back: empty or corrupted file is not an error for us
             pass
         except ValueError as e:
             print("ERROR: " + str(e), file=sys.stderr)
@@ -60,7 +62,7 @@ class Secrets:
         try:
             self.fp.seek(0)
             self.fp.truncate()
-            pickle.dump(self.secrets, self.fp)
+            self.fp.write(json.dumps(self.secrets).encode('utf-8'))
         except IOError as e:
             print("ERROR: " + str(e), file=sys.stderr)
 
@@ -86,7 +88,7 @@ Dummy Password Manager for Tizen Studio CLI.
 
 This simple password manager circumvents the requirement of having functional
 D-Bus Secrets service (org.freedesktop.secrets) in the Docker container. As a
-storage this manager uses plain-text file with pickled data (~/.secretsdb).
+storage this manager uses a plain-text JSON file (~/.secretsdb).
 
 Please, DO NOT store real secrets in it!""")
 subparsers = parser.add_subparsers(dest='command', required=True)
