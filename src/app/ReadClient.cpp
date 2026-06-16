@@ -507,7 +507,11 @@ exit:
         {
             status = Status::InvalidSubscription;
         }
-        StatusResponse::Send(status, apExchangeContext, false /*aExpectResponse*/);
+        CHIP_ERROR sendErr = StatusResponse::Send(status, apExchangeContext, false /*aExpectResponse*/);
+        if (sendErr != CHIP_NO_ERROR)
+        {
+            ChipLogError(DataManagement, "Failed to send status response: %" CHIP_ERROR_FORMAT, sendErr.Format());
+        }
     }
 
     if ((!IsSubscriptionType() && !mPendingMoreChunks) || err != CHIP_NO_ERROR)
@@ -545,7 +549,11 @@ void ReadClient::OnUnsolicitedReportData(Messaging::ExchangeContext * apExchange
             status = Status::InvalidAction;
         }
 
-        StatusResponse::Send(status, mExchange.Get(), false /*aExpectResponse*/);
+        CHIP_ERROR sendErr = StatusResponse::Send(status, mExchange.Get(), false /*aExpectResponse*/);
+        if (sendErr != CHIP_NO_ERROR)
+        {
+            ChipLogError(DataManagement, "Failed to send status response: %" CHIP_ERROR_FORMAT, sendErr.Format());
+        }
         Close(err);
     }
 }

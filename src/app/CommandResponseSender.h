@@ -112,7 +112,11 @@ public:
 
     void SendStatusResponse(Protocols::InteractionModel::Status aStatus)
     {
-        StatusResponse::Send(aStatus, mExchangeCtx.Get(), /*aExpectResponse = */ false);
+        CHIP_ERROR err = StatusResponse::Send(aStatus, mExchangeCtx.Get(), /*aExpectResponse = */ false);
+        if (err != CHIP_NO_ERROR)
+        {
+            ChipLogError(DataManagement, "Failed to send status response: %" CHIP_ERROR_FORMAT, err.Format());
+        }
     }
 
     bool AwaitingStatusResponse() { return mState == State::AwaitingStatusResponse; }

@@ -53,7 +53,11 @@ CHIP_ERROR TimedHandler::OnMessageReceived(Messaging::ExchangeContext * aExchang
         {
             ChipLogError(DataManagement, "Failed to parse Timed Request action: handler %p exchange " ChipLogFormatExchange, this,
                          ChipLogValueExchange(aExchangeContext));
-            StatusResponse::Send(Status::InvalidAction, aExchangeContext, /* aExpectResponse = */ false);
+            CHIP_ERROR sendErr = StatusResponse::Send(Status::InvalidAction, aExchangeContext, /* aExpectResponse = */ false);
+            if (sendErr != CHIP_NO_ERROR)
+            {
+                ChipLogError(DataManagement, "Failed to send status response: %" CHIP_ERROR_FORMAT, sendErr.Format());
+            }
         }
         return err;
     }

@@ -1790,7 +1790,11 @@ void InteractionModelEngine::OnTimedInvoke(TimedHandler * apTimedHandler, Messag
     Status status = OnInvokeCommandRequest(apExchangeContext, aPayloadHeader, std::move(aPayload), /* aIsTimedInvoke = */ true);
     if (status != Status::Success)
     {
-        StatusResponse::Send(status, apExchangeContext, /* aExpectResponse = */ false);
+        CHIP_ERROR err = StatusResponse::Send(status, apExchangeContext, /* aExpectResponse = */ false);
+        if (err != CHIP_NO_ERROR)
+        {
+            ChipLogError(InteractionModel, "Failed to send timed invoke status response: %" CHIP_ERROR_FORMAT, err.Format());
+        }
     }
 }
 
@@ -1810,7 +1814,11 @@ void InteractionModelEngine::OnTimedWrite(TimedHandler * apTimedHandler, Messagi
     Status status = OnWriteRequest(apExchangeContext, aPayloadHeader, std::move(aPayload), /* aIsTimedWrite = */ true);
     if (status != Status::Success)
     {
-        StatusResponse::Send(status, apExchangeContext, /* aExpectResponse = */ false);
+        CHIP_ERROR err = StatusResponse::Send(status, apExchangeContext, /* aExpectResponse = */ false);
+        if (err != CHIP_NO_ERROR)
+        {
+            ChipLogError(InteractionModel, "Failed to send timed write status response: %" CHIP_ERROR_FORMAT, err.Format());
+        }
     }
 }
 
