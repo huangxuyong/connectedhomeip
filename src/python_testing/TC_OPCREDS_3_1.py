@@ -17,7 +17,7 @@
 
 import copy
 import logging
-import random
+import secrets
 
 import chip.clusters as Clusters
 import chip.discovery as Discovery
@@ -53,7 +53,7 @@ class TC_OPCREDS_3_1(MatterBaseTest):
 
     def OpenCommissioningWindow(self, dev_ctrl: ChipDeviceCtrl, node_id: int):
         # TODO: abstract this in the base layer? Do we do this a lot?
-        longDiscriminator = random.randint(0, 4095)
+        longDiscriminator = secrets.randbelow(4096)
         try:
             params = dev_ctrl.OpenCommissioningWindow(
                 nodeid=node_id, timeout=600, iteration=10000, discriminator=longDiscriminator, option=ChipDeviceCtrl.ChipDeviceControllerBase.CommissioningWindowPasscode.kTokenWithRandomPin)

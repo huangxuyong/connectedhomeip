@@ -25,8 +25,8 @@ import logging
 import os
 import pathlib
 import queue
-import random
 import re
+import secrets
 import sys
 import typing
 import uuid
@@ -806,7 +806,7 @@ class MatterBaseTest(base_test.BaseTestClass):
         return pics_key in picsd and picsd[pics_key]
 
     def openCommissioningWindow(self, dev_ctrl: ChipDeviceCtrl, node_id: int) -> CustomCommissioningParameters:
-        rnd_discriminator = random.randint(0, 4095)
+        rnd_discriminator = secrets.randbelow(4096)
         try:
             commissioning_params = dev_ctrl.OpenCommissioningWindow(nodeid=node_id, timeout=900, iteration=1000,
                                                                     discriminator=rnd_discriminator, option=1)
