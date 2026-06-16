@@ -65,6 +65,7 @@ source_set("app-main") {
     "LinuxCommissionableDataProvider.h",
     "NamedPipeCommands.cpp",
     "NamedPipeCommands.h",
+    "NamedPipeCommandsHandler.h",
     "Options.cpp",
     "Options.h",
     "testing/CustomCSRResponse.cpp",

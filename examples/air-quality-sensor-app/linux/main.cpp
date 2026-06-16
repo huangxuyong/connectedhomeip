@@ -18,6 +18,7 @@
 
 #include "AirQualitySensorAppAttrUpdateDelegate.h"
 #include <AppMain.h>
+#include <NamedPipeCommandsHandler.h>
 #include <air-quality-sensor-manager.h>
 
 #include <app/util/af.h>
@@ -35,29 +36,24 @@ using namespace chip::app;
 using namespace chip::app::Clusters;
 
 namespace {
-constexpr char kChipEventFifoPathPrefix[] = "/tmp/chip_air_quality_fifo_";
-NamedPipeCommands sChipNamedPipeCommands;
 AirQualitySensorAppAttrUpdateDelegate sAirQualitySensorAppCommandDelegate;
+NamedPipeCommandsHandler sNamedPipeHandler("/tmp/chip_air_quality_fifo_", &sAirQualitySensorAppCommandDelegate);
 } // namespace
 
 void ApplicationInit()
 {
     AirQualitySensorManager::InitInstance(EndpointId(AIR_QUALITY_SENSOR_ENDPOINT));
+    sNamedPipeHandler.Start();
 }
 
-void ApplicationShutdown() {}
+void ApplicationShutdown()
+{
+    sNamedPipeHandler.Stop();
+}
 
 int main(int argc, char * argv[])
 {
     VerifyOrDie(ChipLinuxAppInit(argc, argv) == 0);
-
-    std::string path = kChipEventFifoPathPrefix + std::to_string(getpid());
-
-    if (sChipNamedPipeCommands.Start(path, &sAirQualitySensorAppCommandDelegate) != CHIP_NO_ERROR)
-    {
-        ChipLogError(NotSpecified, "Failed to start CHIP NamedPipeCommands");
-        sChipNamedPipeCommands.Stop();
-    }
 
 #if defined(CHIP_IMGUI_ENABLED) && CHIP_IMGUI_ENABLED
     example::Ui::ImguiUi ui;

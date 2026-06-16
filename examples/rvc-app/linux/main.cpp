@@ -18,6 +18,7 @@
 #include "RvcAppCommandDelegate.h"
 #include "rvc-device.h"
 #include <AppMain.h>
+#include <NamedPipeCommandsHandler.h>
 
 #define RVC_ENDPOINT 1
 
@@ -26,22 +27,15 @@ using namespace chip::app;
 using namespace chip::app::Clusters;
 
 namespace {
-constexpr char kChipEventFifoPathPrefix[] = "/tmp/chip_rvc_fifo_";
-NamedPipeCommands sChipNamedPipeCommands;
 RvcAppCommandDelegate sRvcAppCommandDelegate;
+NamedPipeCommandsHandler sNamedPipeHandler("/tmp/chip_rvc_fifo_", &sRvcAppCommandDelegate);
 } // namespace
 
 RvcDevice * gRvcDevice = nullptr;
 
 void ApplicationInit()
 {
-    std::string path = kChipEventFifoPathPrefix + std::to_string(getpid());
-
-    if (sChipNamedPipeCommands.Start(path, &sRvcAppCommandDelegate) != CHIP_NO_ERROR)
-    {
-        ChipLogError(NotSpecified, "Failed to start CHIP NamedPipeCommands");
-        sChipNamedPipeCommands.Stop();
-    }
+    sNamedPipeHandler.Start();
 
     gRvcDevice = new RvcDevice(RVC_ENDPOINT);
     gRvcDevice->Init();
@@ -54,7 +48,7 @@ void ApplicationShutdown()
     delete gRvcDevice;
     gRvcDevice = nullptr;
 
-    sChipNamedPipeCommands.Stop();
+    sNamedPipeHandler.Stop();
 }
 
 int main(int argc, char * argv[])
