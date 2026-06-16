@@ -37,6 +37,8 @@
 #include "rvc-modes.h"
 #include "rvc-operational-state-delegate-impl.h"
 #include "tcc-mode.h"
+#include <DefaultIdentifyCallbacks.h>
+#include <NamedPipeCommandsHandler.h>
 #include <Options.h>
 #include <app-common/zap-generated/attributes/Accessors.h>
 #include <app/CommandHandler.h>
@@ -67,10 +69,9 @@ using namespace chip::DeviceLayer;
 
 namespace {
 
-constexpr char kChipEventFifoPathPrefix[] = "/tmp/chip_all_clusters_fifo_";
 LowPowerManager sLowPowerManager;
-NamedPipeCommands sChipNamedPipeCommands;
 AllClustersCommandDelegate sAllClustersCommandDelegate;
+NamedPipeCommandsHandler sNamedPipeHandler("/tmp/chip_all_clusters_fifo_", &sAllClustersCommandDelegate);
 Clusters::WindowCovering::WindowCoveringManager sWindowCoveringManager;
 
 Clusters::TemperatureControl::AppSupportedTemperatureLevelsDelegate sAppSupportedTemperatureLevelsDelegate;
@@ -108,46 +109,14 @@ const Clusters::Descriptor::Structs::SemanticTagStruct::Type gEp2TagList[] = {
 extern void MatterDishwasherAlarmServerInit();
 #endif
 
-void OnIdentifyStart(::Identify *)
-{
-    ChipLogProgress(Zcl, "OnIdentifyStart");
-}
-
-void OnIdentifyStop(::Identify *)
-{
-    ChipLogProgress(Zcl, "OnIdentifyStop");
-}
-
-void OnTriggerEffect(::Identify * identify)
-{
-    switch (identify->mCurrentEffectIdentifier)
-    {
-    case Clusters::Identify::EffectIdentifierEnum::kBlink:
-        ChipLogProgress(Zcl, "Clusters::Identify::EffectIdentifierEnum::kBlink");
-        break;
-    case Clusters::Identify::EffectIdentifierEnum::kBreathe:
-        ChipLogProgress(Zcl, "Clusters::Identify::EffectIdentifierEnum::kBreathe");
-        break;
-    case Clusters::Identify::EffectIdentifierEnum::kOkay:
-        ChipLogProgress(Zcl, "Clusters::Identify::EffectIdentifierEnum::kOkay");
-        break;
-    case Clusters::Identify::EffectIdentifierEnum::kChannelChange:
-        ChipLogProgress(Zcl, "Clusters::Identify::EffectIdentifierEnum::kChannelChange");
-        break;
-    default:
-        ChipLogProgress(Zcl, "No identifier effect");
-        return;
-    }
-}
-
 static Identify gIdentify0 = {
-    chip::EndpointId{ 0 }, OnIdentifyStart, OnIdentifyStop, Clusters::Identify::IdentifyTypeEnum::kVisibleIndicator,
-    OnTriggerEffect,
+    chip::EndpointId{ 0 },  DefaultOnIdentifyStart, DefaultOnIdentifyStop, Clusters::Identify::IdentifyTypeEnum::kVisibleIndicator,
+    DefaultOnTriggerEffect,
 };
 
 static Identify gIdentify1 = {
-    chip::EndpointId{ 1 }, OnIdentifyStart, OnIdentifyStop, Clusters::Identify::IdentifyTypeEnum::kVisibleIndicator,
-    OnTriggerEffect,
+    chip::EndpointId{ 1 },  DefaultOnIdentifyStart, DefaultOnIdentifyStop, Clusters::Identify::IdentifyTypeEnum::kVisibleIndicator,
+    DefaultOnTriggerEffect,
 };
 
 namespace {
@@ -210,13 +179,7 @@ ExampleDeviceInstanceInfoProvider gExampleDeviceInstanceInfoProvider;
 
 void ApplicationInit()
 {
-    std::string path = kChipEventFifoPathPrefix + std::to_string(getpid());
-
-    if (sChipNamedPipeCommands.Start(path, &sAllClustersCommandDelegate) != CHIP_NO_ERROR)
-    {
-        ChipLogError(NotSpecified, "Failed to start CHIP NamedPipeCommands");
-        sChipNamedPipeCommands.Stop();
-    }
+    sNamedPipeHandler.Start();
 
     auto * defaultProvider = GetDeviceInstanceInfoProvider();
     if (defaultProvider != &gExampleDeviceInstanceInfoProvider)
@@ -259,10 +222,7 @@ void ApplicationShutdown()
     Clusters::DeviceEnergyManagementMode::Shutdown();
     Clusters::EnergyEvseMode::Shutdown();
 
-    if (sChipNamedPipeCommands.Stop() != CHIP_NO_ERROR)
-    {
-        ChipLogError(NotSpecified, "Failed to stop CHIP NamedPipeCommands");
-    }
+    sNamedPipeHandler.Stop();
 }
 
 using namespace chip::app::Clusters::LaundryWasherControls;

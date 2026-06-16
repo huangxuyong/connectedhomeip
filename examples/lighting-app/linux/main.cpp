@@ -19,6 +19,7 @@
 #include "LightingAppCommandDelegate.h"
 #include "LightingManager.h"
 #include <AppMain.h>
+#include <NamedPipeCommandsHandler.h>
 
 #include <app-common/zap-generated/ids/Attributes.h>
 #include <app-common/zap-generated/ids/Clusters.h>
@@ -40,9 +41,8 @@ using namespace chip::app::Clusters;
 
 namespace {
 
-constexpr char kChipEventFifoPathPrefix[] = "/tmp/chip_lighting_fifo_";
-NamedPipeCommands sChipNamedPipeCommands;
 LightingAppCommandDelegate sLightingAppCommandDelegate;
+NamedPipeCommandsHandler sNamedPipeHandler("/tmp/chip_lighting_fifo_", &sLightingAppCommandDelegate);
 } // namespace
 
 void MatterPostAttributeChangeCallback(const chip::app::ConcreteAttributePath & attributePath, uint8_t type, uint16_t size,
@@ -76,21 +76,12 @@ void emberAfOnOffClusterInitCallback(EndpointId endpoint)
 
 void ApplicationInit()
 {
-    std::string path = kChipEventFifoPathPrefix + std::to_string(getpid());
-
-    if (sChipNamedPipeCommands.Start(path, &sLightingAppCommandDelegate) != CHIP_NO_ERROR)
-    {
-        ChipLogError(NotSpecified, "Failed to start CHIP NamedPipeCommands");
-        sChipNamedPipeCommands.Stop();
-    }
+    sNamedPipeHandler.Start();
 }
 
 void ApplicationShutdown()
 {
-    if (sChipNamedPipeCommands.Stop() != CHIP_NO_ERROR)
-    {
-        ChipLogError(NotSpecified, "Failed to stop CHIP NamedPipeCommands");
-    }
+    sNamedPipeHandler.Stop();
 }
 
 int main(int argc, char * argv[])

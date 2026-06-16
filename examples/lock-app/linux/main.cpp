@@ -17,6 +17,7 @@
  */
 
 #include "AppMain.h"
+#include <NamedPipeCommandsHandler.h>
 #include <app-common/zap-generated/ids/Clusters.h>
 
 #include "LockAppCommandDelegate.h"
@@ -26,24 +27,21 @@ using namespace chip;
 using namespace chip::app;
 
 namespace {
-// Variables for handling named pipe commands
-constexpr char kChipEventFifoPathPrefix[] = "/tmp/chip_lock_app_fifo-";
-NamedPipeCommands sChipNamedPipeCommands;
+
 LockAppCommandDelegate sLockAppCommandDelegate;
+NamedPipeCommandsHandler sNamedPipeHandler("/tmp/chip_lock_app_fifo-", &sLockAppCommandDelegate);
 
 } // anonymous namespace
 
 void ApplicationInit()
 {
-    auto path = kChipEventFifoPathPrefix + std::to_string(getpid());
-    if (sChipNamedPipeCommands.Start(path, &sLockAppCommandDelegate) != CHIP_NO_ERROR)
-    {
-        ChipLogError(NotSpecified, "Failed to start CHIP NamedPipeCommands");
-        sChipNamedPipeCommands.Stop();
-    }
+    sNamedPipeHandler.Start();
 }
 
-void ApplicationShutdown() {}
+void ApplicationShutdown()
+{
+    sNamedPipeHandler.Stop();
+}
 
 int main(int argc, char * argv[])
 {
