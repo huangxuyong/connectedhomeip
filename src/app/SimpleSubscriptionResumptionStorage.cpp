@@ -344,6 +344,11 @@ CHIP_ERROR SimpleSubscriptionResumptionStorage::Save(SubscriptionInfo & subscrip
         {
             firstEmptySubscriptionIndex = subscriptionIndex;
         }
+        else if (err != CHIP_NO_ERROR && err != CHIP_ERROR_PERSISTED_STORAGE_VALUE_NOT_FOUND)
+        {
+            ChipLogError(DataManagement, "Failed to load subscription at index %u: %" CHIP_ERROR_FORMAT, subscriptionIndex,
+                         err.Format());
+        }
 
         // delete duplicate
         if (err == CHIP_NO_ERROR)

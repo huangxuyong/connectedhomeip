@@ -126,7 +126,11 @@ CHIP_ERROR WriteHandler::OnMessageReceived(Messaging::ExchangeContext * apExchan
             StatusResponse::ProcessStatusResponse(std::move(aPayload), statusError);
         }
         ChipLogDetail(DataManagement, "Unexpected message type %d", aPayloadHeader.GetMessageType());
-        StatusResponse::Send(Status::InvalidAction, apExchangeContext, false /*aExpectResponse*/);
+        CHIP_ERROR sendErr = StatusResponse::Send(Status::InvalidAction, apExchangeContext, false /*aExpectResponse*/);
+        if (sendErr != CHIP_NO_ERROR)
+        {
+            ChipLogError(DataManagement, "Failed to send status response: %" CHIP_ERROR_FORMAT, sendErr.Format());
+        }
         Close();
         return CHIP_ERROR_INVALID_MESSAGE_TYPE;
     }
@@ -310,6 +314,7 @@ CHIP_ERROR WriteHandler::ProcessAttributeDataIBs(TLV::TLVReader & aAttributeData
             (dataAttributePath.IsListItemOperation() && !IsSameAttribute(mProcessingAttributePath, dataAttributePath)))
         {
             err = AddStatus(dataAttributePath, StatusIB(Status::Busy));
+            SuccessOrExit(err);
             continue;
         }
 
@@ -506,6 +511,7 @@ CHIP_ERROR WriteHandler::ProcessGroupAttributeDataIBs(TLV::TLVReader & aAttribut
         err = CHIP_NO_ERROR;
     }
 
+    SuccessOrExit(err);
     err = DeliverFinalListWriteEndForGroupWrite(true);
 
 exit:

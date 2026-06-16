@@ -200,7 +200,11 @@ void ReadHandler::OnInitialRequest(System::PacketBufferHandle && aPayload)
         {
             status = StatusIB(err).mStatus;
         }
-        StatusResponse::Send(status, mExchangeCtx.Get(), /* aExpectResponse = */ false);
+        CHIP_ERROR sendErr = StatusResponse::Send(status, mExchangeCtx.Get(), /* aExpectResponse = */ false);
+        if (sendErr != CHIP_NO_ERROR)
+        {
+            ChipLogError(DataManagement, "Failed to send status response: %" CHIP_ERROR_FORMAT, sendErr.Format());
+        }
         // At this point we can't have a persisted subscription, since that
         // happens only when ProcessSubscribeRequest returns success. And our
         // subscription id is almost certainly not actually useful at this
@@ -237,6 +241,7 @@ CHIP_ERROR ReadHandler::OnStatusResponse(Messaging::ExchangeContext * apExchange
             if (IsPriming())
             {
                 err = SendSubscribeResponse();
+                SuccessOrExit(err);
 
                 SetStateFlag(ReadHandlerFlags::ActiveSubscription);
 
@@ -379,7 +384,11 @@ CHIP_ERROR ReadHandler::OnMessageReceived(Messaging::ExchangeContext * apExchang
 
     if (sendStatusResponse)
     {
-        StatusResponse::Send(Status::InvalidAction, apExchangeContext, false /*aExpectResponse*/);
+        CHIP_ERROR sendErr = StatusResponse::Send(Status::InvalidAction, apExchangeContext, false /*aExpectResponse*/);
+        if (sendErr != CHIP_NO_ERROR)
+        {
+            ChipLogError(DataManagement, "Failed to send status response: %" CHIP_ERROR_FORMAT, sendErr.Format());
+        }
     }
 
     if (err != CHIP_NO_ERROR)

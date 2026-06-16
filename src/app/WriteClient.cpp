@@ -482,7 +482,11 @@ exit:
 
     if (sendStatusResponse)
     {
-        StatusResponse::Send(Status::InvalidAction, apExchangeContext, false /*aExpectResponse*/);
+        CHIP_ERROR sendErr = StatusResponse::Send(Status::InvalidAction, apExchangeContext, false /*aExpectResponse*/);
+        if (sendErr != CHIP_NO_ERROR)
+        {
+            ChipLogError(DataManagement, "Failed to send status response: %" CHIP_ERROR_FORMAT, sendErr.Format());
+        }
     }
 
     if (mState != State::AwaitingResponse)
